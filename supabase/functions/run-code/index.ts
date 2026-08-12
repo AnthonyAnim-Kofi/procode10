@@ -1,10 +1,12 @@
 // Edge Function: run-code
 // Used by lesson code-runner challenges (src/lib/runCode.js → executeUserCode).
-// Mirrors the playground's behavior:
-//   - JS/TS  → local sandboxed `new Function` evaluator
-//   - Python → small subset interpreter
-//   - HTML/CSS → passthrough
-//   - Everything else → forwarded to Piston (PISTON_API_BASE secret, defaults to emkc.org demo)
+// SECURITY: All code execution is delegated to Piston (an isolated, properly
+// sandboxed execution service). No user code is ever evaluated inside this
+// function's runtime — local `new Function` / interpreter paths were removed
+// because they allowed server-side sandbox escapes.
+//   - HTML/CSS → passthrough (rendered client-side, never executed here)
+//   - Everything else (JS, TS, Python, ...) → forwarded to Piston
+//     (PISTON_API_BASE secret, defaults to the public emkc.org instance)
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import {
   buildExecutePayload,
@@ -27,94 +29,6 @@ const json = (data: unknown, status = 200) =>
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
-
-const NATIVE_LANGS = new Set([
-  "javascript", "js", "typescript", "ts",
-  "python", "py", "python3",
-  "html", "css", "html/css",
-]);
-
-function runJavaScriptLocally(code: string) {
-  const logs: string[] = [];
-  const errors: string[] = [];
-  const fakeConsole = {
-    log: (...a: unknown[]) => logs.push(a.map(String).join(" ")),
-    error: (...a: unknown[]) => errors.push(a.map(String).join(" ")),
-    warn: (...a: unknown[]) => logs.push(a.map(String).join(" ")),
-    info: (...a: unknown[]) => logs.push(a.map(String).join(" ")),
-  };
-  try {
-    const fn = new Function("console", "document", "window", "Deno", "fetch", code);
-    fn(fakeConsole, undefined, undefined, undefined, undefined);
-    return { stdout: logs.join("\n"), stderr: errors.join("\n"), exitCode: 0 };
-  } catch (e) {
-    return { stdout: logs.join("\n"), stderr: (e as Error).message, exitCode: 1 };
-  }
-}
-
-// Tiny Python subset — enough for most intro lessons (print, vars, if/for/while, lists, basic math).
-// Falls back to Piston if PISTON_API_BASE is set and the code uses unsupported features.
-function runPythonSubset(code: string) {
-  const out: string[] = [];
-  const errs: string[] = [];
-  const vars: Record<string, unknown> = {};
-
-  const repr = (v: unknown): string => {
-    if (v === null || v === undefined) return "None";
-    if (v === true) return "True";
-    if (v === false) return "False";
-    if (Array.isArray(v)) return "[" + v.map(x => typeof x === "string" ? `'${x}'` : repr(x)).join(", ") + "]";
-    return String(v);
-  };
-
-  const evalExpr = (e: string): unknown => {
-    e = e.trim();
-    if (/^f?".*"$/.test(e) || /^f?'.*'$/.test(e)) {
-      const isF = e.startsWith("f");
-      let s = (isF ? e.slice(1) : e).slice(1, -1);
-      if (isF) s = s.replace(/\{([^}]+)\}/g, (_, x) => repr(evalExpr(x)));
-      return s;
-    }
-    if (e === "True") return true;
-    if (e === "False") return false;
-    if (e === "None") return null;
-    if (/^-?\d+(\.\d+)?$/.test(e)) return Number(e);
-    if (/^[a-zA-Z_]\w*$/.test(e)) return e in vars ? vars[e] : undefined;
-    // arithmetic / comparison via JS (safe-ish: only after var substitution)
-    try {
-      const safe = e.replace(/\b([a-zA-Z_]\w*)\b/g, (_, n) =>
-        n in vars ? JSON.stringify(vars[n]) : n
-      );
-      // eslint-disable-next-line no-new-func
-      return new Function(`return (${safe})`)();
-    } catch {
-      return e;
-    }
-  };
-
-  for (const raw of code.split("\n")) {
-    const line = raw.trim();
-    if (!line || line.startsWith("#")) continue;
-    if (/^(import|from)\s/.test(line)) {
-      // Hand off to Piston if available; otherwise error
-      return { stdout: out.join("\n"), stderr: "", exitCode: 0, _needsPiston: true } as const;
-    }
-    const printM = line.match(/^print\((.*)\)$/);
-    if (printM) {
-      const args = printM[1].split(",").map(a => repr(evalExpr(a)));
-      out.push(args.join(" "));
-      continue;
-    }
-    const assignM = line.match(/^([a-zA-Z_]\w*)\s*=\s*(.+)$/);
-    if (assignM && !line.includes("==")) {
-      vars[assignM[1]] = evalExpr(assignM[2]);
-      continue;
-    }
-    // Anything more complex → defer to Piston
-    return { stdout: out.join("\n"), stderr: "", exitCode: 0, _needsPiston: true } as const;
-  }
-  return { stdout: out.join("\n"), stderr: errs.join("\n"), exitCode: 0, _needsPiston: false } as const;
-}
 
 async function runOnPiston(language: string, code: string) {
   const pistonLang = resolvePistonLanguage(language);
@@ -171,22 +85,11 @@ serve(async (req) => {
     return json({ error: `Code exceeds ${MAX_CODE_BYTES} byte limit` }, 400);
   }
 
-  // Native fast paths
-  if (["javascript", "js", "typescript", "ts"].includes(language)) {
-    const r = runJavaScriptLocally(code);
-    return json({ ...r, language, version: "sandbox" });
-  }
+  // HTML/CSS are never executed server-side — returned as-is for client rendering.
   if (["html", "css", "html/css"].includes(language)) {
     return json({ stdout: code, stderr: "", exitCode: 0, language, version: "passthrough" });
   }
-  if (["python", "py", "python3"].includes(language)) {
-    const r = runPythonSubset(code);
-    if (!r._needsPiston) {
-      return json({ stdout: r.stdout, stderr: r.stderr, exitCode: r.exitCode, language: "python", version: "sandbox" });
-    }
-    // Python code uses imports / advanced features → try Piston
-  }
 
-  // Everything else → Piston
+  // Everything else (including JS/TS/Python) runs in the isolated Piston sandbox.
   return await runOnPiston(language, code);
 });

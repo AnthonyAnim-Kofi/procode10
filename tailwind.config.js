@@ -99,6 +99,10 @@ export default {
           from: { transform: "scale(0.9)", opacity: "0" },
           to: { transform: "scale(1)", opacity: "1" },
         },
+        "page-enter": {
+          from: { opacity: "0", transform: "translateY(6px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
         shimmer: {
           from: { backgroundPosition: "200% 0" },
           to: { backgroundPosition: "-200% 0" },
@@ -110,6 +114,7 @@ export default {
         "slide-in-right": "slide-in-right 0.3s ease-out",
         "slide-in-up": "slide-in-up 0.4s ease-out",
         "scale-in": "scale-in 0.2s ease-out",
+        "page-enter": "page-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both",
         shimmer: "shimmer 2s linear infinite",
       },
     },

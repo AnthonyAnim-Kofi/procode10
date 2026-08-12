@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/components/ThemeContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { MobileChrome } from "@/components/layout/MobileChrome";
+import { PageTransition } from "@/components/PageTransition";
 import { useDeviceNotifications } from "@/hooks/useDeviceNotifications";
 import { SplashScreen } from "@/components/SplashScreen";
 import { toast } from "sonner";
@@ -34,78 +35,66 @@ import NotFound from "./pages/NotFound";
 import Onboarding from "./pages/Onboarding";
 import CodePlayground from "./pages/CodePlayground";
 import Projects from "./pages/Projects";
+
 const queryClient = new QueryClient();
+
 const App = () => {
     useDeviceNotifications();
-    // Global unhandled rejection handler to prevent blank pages from async errors
     useEffect(() => {
         const handleRejection = (event) => {
             console.error("Unhandled rejection:", event.reason);
             toast.error("An error occurred. Please try again.");
-            event.preventDefault(); // Prevent crash
+            event.preventDefault();
         };
         window.addEventListener("unhandledrejection", handleRejection);
         return () => window.removeEventListener("unhandledrejection", handleRejection);
     }, []);
-    return (<QueryClientProvider client={queryClient}>
-    <SplashScreen />
-    <AuthProvider>
-      <ThemeProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
-            <MobileChrome>
-              <Routes>
-                {/* Marketing */}
-                <Route path="/" element={<Landing />}/>
 
-                {/* Auth */}
-                <Route path="/onboarding" element={<Onboarding />}/>
-                <Route path="/login" element={<Login />}/>
-                <Route path="/signup" element={<Signup />}/>
+    return (
+      <QueryClientProvider client={queryClient}>
+        <SplashScreen />
+        <AuthProvider>
+          <ThemeProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Sonner />
+              <BrowserRouter>
+                <MobileChrome>
+                  <Routes>
+                    <Route path="/" element={<PageTransition><Landing /></PageTransition>} />
+                    <Route path="/onboarding" element={<PageTransition><Onboarding /></PageTransition>} />
+                    <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
+                    <Route path="/signup" element={<PageTransition><Signup /></PageTransition>} />
+                    <Route path="/admin/login" element={<PageTransition><AdminLogin /></PageTransition>} />
+                    <Route path="/admin" element={<PageTransition><Admin /></PageTransition>} />
 
-                {/* Admin */}
-                <Route path="/admin/login" element={<AdminLogin />}/>
-                <Route path="/admin" element={<Admin />}/>
+                    <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
+                      <Route path="/learn" element={<Learn />} />
+                      <Route path="/leaderboard" element={<Leaderboard />} />
+                      <Route path="/quests" element={<Quests />} />
+                      <Route path="/shop" element={<Shop />} />
+                      <Route path="/profile" element={<Profile />} />
+                      <Route path="/referral" element={<Referral />} />
+                      <Route path="/settings" element={<Settings />} />
+                      <Route path="/social" element={<Social />} />
+                      <Route path="/achievements" element={<Achievements />} />
+                      <Route path="/practice" element={<Practice />} />
+                      <Route path="/languages" element={<Languages />} />
+                      <Route path="/projects" element={<Projects />} />
+                      <Route path="/league-history" element={<LeagueHistory />} />
+                    </Route>
 
-                {/* Main App with Sidebar - Protected */}
-                <Route element={<ProtectedRoute>
-                      <MainLayout />
-                    </ProtectedRoute>}>
-                  <Route path="/learn" element={<Learn />}/>
-                  <Route path="/leaderboard" element={<Leaderboard />}/>
-                  <Route path="/quests" element={<Quests />}/>
-                  <Route path="/shop" element={<Shop />}/>
-                  <Route path="/profile" element={<Profile />}/>
-                  <Route path="/referral" element={<Referral />}/>
-                  <Route path="/settings" element={<Settings />}/>
-                  <Route path="/social" element={<Social />}/>
-                  <Route path="/achievements" element={<Achievements />}/>
-                  <Route path="/practice" element={<Practice />}/>
-                  <Route path="/languages" element={<Languages />}/>
-                  <Route path="/projects" element={<Projects />}/>
-                  <Route path="/league-history" element={<LeagueHistory />}/>
-                </Route>
-
-                {/* Lesson (Full screen, no sidebar) - Protected */}
-                <Route path="/lesson/:lessonId" element={<ProtectedRoute>
-                      <Lesson />
-                    </ProtectedRoute>}/>
-
-                {/* Code Playground (Full screen, no sidebar) - Protected */}
-                <Route path="/playground" element={<ProtectedRoute>
-                      <CodePlayground />
-                    </ProtectedRoute>}/>
-
-                {/* Catch-all */}
-                <Route path="*" element={<NotFound />}/>
-              </Routes>
-            </MobileChrome>
-          </BrowserRouter>
-        </TooltipProvider>
-      </ThemeProvider>
-    </AuthProvider>
-  </QueryClientProvider>);
+                    <Route path="/lesson/:lessonId" element={<ProtectedRoute><PageTransition><Lesson /></PageTransition></ProtectedRoute>} />
+                    <Route path="/playground" element={<ProtectedRoute><PageTransition><CodePlayground /></PageTransition></ProtectedRoute>} />
+                    <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
+                  </Routes>
+                </MobileChrome>
+              </BrowserRouter>
+            </TooltipProvider>
+          </ThemeProvider>
+        </AuthProvider>
+      </QueryClientProvider>
+    );
 };
+
 export default App;

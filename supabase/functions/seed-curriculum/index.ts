@@ -1,14 +1,16 @@
-// Seeds quiz questions into empty lessons using the Lovable AI gateway,
+// Seeds quiz questions into empty lessons using an OpenAI-compatible chat API,
 // grounded in each lesson's title + language. Run in batches from the admin panel.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
+const AI_API_KEY = Deno.env.get("AI_API_KEY") ?? Deno.env.get("OPENAI_API_KEY")!;
+const AI_GATEWAY_URL =
+  Deno.env.get("AI_GATEWAY_URL") ?? "https://api.openai.com/v1/chat/completions";
 const ADMIN_KEY = Deno.env.get("ADMIN_KEY")!;
 
-const MODEL = "google/gemini-2.5-flash";
+const MODEL = Deno.env.get("AI_MODEL") ?? "gpt-4o-mini";
 
 type LessonRow = {
   id: string;
@@ -37,11 +39,11 @@ Rules:
 - "answer" MUST be exactly one of the option strings.
 - "code" is an optional short snippet shown above the question, or null.`;
 
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const res = await fetch(AI_GATEWAY_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${LOVABLE_API_KEY}`,
+      Authorization: `Bearer ${AI_API_KEY}`,
     },
     body: JSON.stringify({
       model: MODEL,

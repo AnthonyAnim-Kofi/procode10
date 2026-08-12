@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { MobileHeader } from "./MobileHeader";
+import { PageTransition } from "@/components/PageTransition";
 import { UserProgress } from "@/components/UserProgress";
 import { NotificationManager } from "@/components/NotificationManager";
 import { UsernamePrompt } from "@/components/UsernamePrompt";
@@ -25,7 +26,9 @@ export function MainLayout() {
         <div className="max-w-[1200px] mx-auto flex gap-8 p-6">
           {/* Main Content */}
           <div className="flex-1 min-w-0">
-            <Outlet />
+            <PageTransition>
+              <Outlet />
+            </PageTransition>
           </div>
 
           {/* Right Sidebar - Desktop Only */}

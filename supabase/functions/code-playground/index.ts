@@ -13,30 +13,12 @@ function json(data: unknown, status = 200) {
   });
 }
 
-/* ── JavaScript local sandbox ── */
-function runJavaScriptLocally(code: string): { stdout: string; stderr: string; exitCode: number } {
-  const logs: string[] = [];
-  const errors: string[] = [];
-
-  const fakeConsole = {
-    log: (...args: unknown[]) => logs.push(args.map(String).join(" ")),
-    error: (...args: unknown[]) => errors.push(args.map(String).join(" ")),
-    warn: (...args: unknown[]) => logs.push(args.map(String).join(" ")),
-    info: (...args: unknown[]) => logs.push(args.map(String).join(" ")),
-    dir: (...args: unknown[]) => logs.push(args.map(a => JSON.stringify(a)).join(" ")),
-    table: (...args: unknown[]) => logs.push(args.map(a => JSON.stringify(a)).join(" ")),
-  };
-
-  try {
-    const fn = new Function("console", "document", "window", "Deno", "fetch", "eval", code);
-    fn(fakeConsole, undefined, undefined, undefined, undefined, undefined);
-    return { stdout: logs.join("\n"), stderr: errors.join("\n"), exitCode: 0 };
-  } catch (e) {
-    return { stdout: logs.join("\n"), stderr: (e as Error).message, exitCode: 1 };
-  }
-}
-
 /* ── Python subset interpreter ── */
+/*
+ * This legacy local interpreter is retained only for parsing compatibility;
+ * it is not called by the request handler. User code must never be evaluated
+ * in the Edge Function runtime. All Python execution is delegated to Piston.
+ */
 function runPythonSubset(code: string): { stdout: string; stderr: string; exitCode: number } {
   const output: string[] = [];
   const vars: Record<string, unknown> = {};
@@ -671,7 +653,7 @@ serve(async (req) => {
   } catch (e) {
     return json({
       error: `Code execution service unavailable: ${(e as Error).message}`,
-      hint: "Set the PISTON_API_BASE secret in Lovable Cloud to a reachable Piston instance.",
+      hint: "Set the PISTON_API_BASE secret in Supabase to a reachable Piston instance.",
     }, 503);
   }
 });

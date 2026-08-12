@@ -7,10 +7,16 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Local environment variables
+.env
+.env*.local
+
+# Dependencies
 node_modules
+
+# Build outputs
 dist
 dist-ssr
-*.local
 
 # Supabase CLI local cache (regenerated)
 supabase/.temp/
@@ -25,6 +31,12 @@ supabase/.temp/
 *.njsproj
 *.sln
 *.sw?
+
+# Platform / agent tooling
+.lovable
+.claude
+skills-lock.json
+bun.lock
 
 # Local agent tooling
 .insforge
