@@ -129,19 +129,17 @@ export default function Landing() {
                     <div className="max-w-5xl mx-auto">
                         <div
                             data-landing-video-slot
-                            className="relative aspect-video rounded-2xl border border-border bg-muted overflow-hidden group"
+                            className="relative aspect-video rounded-2xl border border-border bg-muted overflow-hidden"
                         >
-                            <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-secondary/10" />
-                            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6">
-                                <div className="w-20 h-20 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg transition-transform group-hover:scale-105">
-                                    <Play className="w-8 h-8 ml-1" fill="currentColor" />
-                                </div>
-                                <p className="text-sm font-semibold text-foreground">Video coming soon</p>
-                                <p className="text-xs text-muted-foreground max-w-sm">
-                                    Replace this block with your <code className="font-mono">&lt;video&gt;</code> or
-                                    embed (YouTube / Vimeo).
-                                </p>
-                            </div>
+                            <video
+                                src="/ProCodeVideo.mp4"
+                                autoPlay
+                                muted
+                                loop
+                                playsInline
+                                controls
+                                className="w-full h-full object-cover"
+                            />
                         </div>
                     </div>
                 </div>
