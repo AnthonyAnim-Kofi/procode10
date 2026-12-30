@@ -234,7 +234,7 @@ export default function Landing() {
                             <span className="font-semibold text-sidebar-foreground">ProCode</span>
                         </div>
                         <p className="text-sm text-sidebar-foreground/70">
-                            © 2026 ProCode. A focused environment for learning to code.
+                            © {new Date().getFullYear()} ProCode. A focused environment for learning to code.
                         </p>
                     </div>
                 </div>
